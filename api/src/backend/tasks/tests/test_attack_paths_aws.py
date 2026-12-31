@@ -6,6 +6,10 @@ import aioboto3
 import boto3
 import neo4j.exceptions
 import pytest
+from cartography.intel.aws.permission_relationships import (
+    compile_statement,
+    principal_allowed_on_resource,
+)
 from prowler.providers.aws.config import BOTO3_USER_AGENT_EXTRA
 from tasks.jobs.attack_paths import aws
 
@@ -178,3 +182,33 @@ def test_get_aioboto3_session_clients_send_the_partner_user_agent():
     # Only the user agent changes: timeouts and retries stay as aiobotocore sets them
     for option in ("connect_timeout", "read_timeout", "retries"):
         assert getattr(config, option) == getattr(plain_config, option)
+
+
+@pytest.mark.parametrize(
+    "policy_role, target_role, expected",
+    [
+        ("Prod+Role", "Prod+Role", True),
+        ("Prod+Role", "ProddRole", False),
+        ("Prod?Role", "Prod+Role", True),
+        # `?` is exactly one character. Matching zero is what made long runs hang.
+        ("Prod?Role", "ProdRole", False),
+        ("Prod*", "Prod+Role", True),
+    ],
+)
+def test_cartography_matches_iam_role_arns_like_aws(policy_role, target_role, expected):
+    role_arn_prefix = "arn:aws:iam::123456789012:role/"
+    statements = compile_statement(
+        [
+            {
+                "effect": "Allow",
+                "action": ["iam:PassRole"],
+                "resource": [f"{role_arn_prefix}{policy_role}"],
+            }
+        ]
+    )
+
+    allowed = principal_allowed_on_resource(
+        {"policy": statements}, f"{role_arn_prefix}{target_role}", ["iam:PassRole"]
+    )
+
+    assert allowed is expected

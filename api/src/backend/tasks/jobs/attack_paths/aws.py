@@ -66,12 +66,14 @@ def start_aws_ingestion(
     )
 
     # Starting with sync functions
+    partition = prowler_sdk_provider.identity.partition
     logger.info(f"Syncing organizations for AWS account {prowler_api_provider.uid}")
     cartography_aws.organizations.sync(
         neo4j_session,
         {prowler_api_provider.alias: prowler_api_provider.uid},
         cartography_config.update_tag,
         common_job_parameters,
+        {prowler_api_provider.uid: partition},
     )
     db_utils.update_attack_paths_scan_progress(attack_paths_scan, 3)
 
@@ -94,6 +96,7 @@ def start_aws_ingestion(
             active_accounts,
             cartography_config.update_tag,
             common_job_parameters,
+            dict.fromkeys(active_accounts.values(), partition),
         )
     except botocore.exceptions.ClientError:
         logger.warning(
@@ -112,7 +115,7 @@ def start_aws_ingestion(
                 neo4j_session,
                 boto3_session,
                 prowler_api_provider.uid,
-                prowler_sdk_provider.identity.partition,
+                partition,
             )
         )
 
@@ -142,8 +145,8 @@ def start_aws_ingestion(
         f"Syncing ec2_iaminstanceprofile scoped analysis for AWS account {prowler_api_provider.uid}"
     )
     t0 = time.perf_counter()
-    cartography_aws.run_scoped_analysis_job(
-        "aws_ec2_iaminstanceprofile.json",
+    cartography_aws.run_typed_analysis_job(
+        cartography_aws.AWS_EC2_IAM_INSTANCE_PROFILE,
         neo4j_session,
         common_job_parameters,
     )
@@ -156,8 +159,8 @@ def start_aws_ingestion(
         f"Syncing lambda_ecr analysis for AWS account {prowler_api_provider.uid}"
     )
     t0 = time.perf_counter()
-    cartography_aws.run_analysis_job(
-        "aws_lambda_ecr.json",
+    cartography_aws.run_typed_analysis_job(
+        cartography_aws.AWS_LAMBDA_ECR,
         neo4j_session,
         common_job_parameters,
     )
@@ -165,30 +168,13 @@ def start_aws_ingestion(
         f"Synced lambda_ecr analysis for AWS account {prowler_api_provider.uid} in {time.perf_counter() - t0:.3f}s"
     )
 
-    if all(
-        s in requested_syncs
-        for s in ["ecs", "ec2:load_balancer_v2", "ec2:load_balancer_v2:expose"]
-    ):
-        logger.info(
-            f"Syncing lb_container_exposure scoped analysis for AWS account {prowler_api_provider.uid}"
-        )
-        t0 = time.perf_counter()
-        cartography_aws.run_scoped_analysis_job(
-            "aws_lb_container_exposure.json",
-            neo4j_session,
-            common_job_parameters,
-        )
-        logger.info(
-            f"Synced lb_container_exposure scoped analysis for AWS account {prowler_api_provider.uid} in {time.perf_counter() - t0:.3f}s"
-        )
-
     if all(s in requested_syncs for s in ["ec2:network_acls", "ec2:load_balancer_v2"]):
         logger.info(
             f"Syncing lb_nacl_direct scoped analysis for AWS account {prowler_api_provider.uid}"
         )
         t0 = time.perf_counter()
-        cartography_aws.run_scoped_analysis_job(
-            "aws_lb_nacl_direct.json",
+        cartography_aws.run_typed_analysis_job(
+            cartography_aws.AWS_LB_NACL_DIRECT,
             neo4j_session,
             common_job_parameters,
         )
@@ -347,8 +333,8 @@ def sync_aws_account(
             try:
                 func_t0 = time.perf_counter()
 
-                # `ecr:image_layers` uses `aioboto3_session` instead of `boto3_session`
-                if func_name == "ecr:image_layers":
+                # These use `aioboto3_session` instead of `boto3_session`
+                if func_name in ("ecr:image_layers", "inspector"):
                     cartography_aws.RESOURCE_FUNCTIONS[func_name](
                         neo4j_session=sync_args.get("neo4j_session"),
                         aioboto3_session=get_aioboto3_session(

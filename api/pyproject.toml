@@ -58,7 +58,7 @@ dependencies = [
   "matplotlib (==3.10.8)",
   "reportlab (==4.4.10)",
   "neo4j (==6.1.0)",
-  "cartography (==0.138.1)",
+  "cartography (==0.146.0)",
   "gevent (==25.9.1)",
   "werkzeug (==3.1.9)",
   "sqlparse (==0.6.0)",
@@ -165,9 +165,9 @@ constraint-dependencies = [
   "azure-mgmt-core==1.6.0",
   "azure-mgmt-cosmosdb==9.7.0",
   "azure-mgmt-databricks==2.0.0",
-  "azure-mgmt-datafactory==9.2.0",
+  "azure-mgmt-datafactory==10.0.0",
   "azure-mgmt-eventgrid==10.4.0",
-  "azure-mgmt-eventhub==11.2.0",
+  "azure-mgmt-eventhub==12.0.0",
   "azure-mgmt-keyvault==10.3.1",
   "azure-mgmt-loganalytics==12.0.0",
   "azure-mgmt-logic==10.0.0",
@@ -194,7 +194,7 @@ constraint-dependencies = [
   "blinker==1.9.0",
   "boto3==1.40.61",
   "botocore==1.40.61",
-  "cartography==0.138.1",
+  "cartography==0.146.0",
   "celery==5.6.2",
   "certifi==2026.10.19",
   "cffi==2.0.0",
@@ -459,13 +459,13 @@ constraint-dependencies = [
   "zope-interface==8.2",
   "zstd==1.5.7.2"
 ]
-# prowler@master needs okta==3.4.2, but cartography 0.138.1 requires okta<1.0.0.
+# prowler@master needs okta==3.4.2, but cartography 0.146.0 requires okta>=3.4.4.
 # Attack Paths does not ingest Okta today, so override the Cartography
 # dependency to the Prowler pin.
 #
-# prowler@master needs azure-mgmt-containerservice==34.1.0, but cartography
-# 0.138.1 requires azure-mgmt-containerservice>=41.0.0. Attack Paths does not
-# ingest Azure today, so override the Cartography dependency to the Prowler pin.
+# prowler@master pins older versions of scaleway and nine azure-mgmt packages than
+# cartography 0.146.0 requires. Attack Paths does not ingest Azure or Scaleway
+# today, so override the Cartography dependencies to the Prowler pins.
 #
 # prowler@master hard-pins the microsoft-kiota packages in [project.dependencies].
 # microsoft-kiota-serialization-json 1.9.10 fixes get_collection_of_enum_values
@@ -494,6 +494,15 @@ override-dependencies = [
   # Remove when azure-cli-core pins msal>=1.37.0 and workos is on 10.x.
   "cryptography==50.0.0",
   "azure-mgmt-containerservice==34.1.0",
+  "azure-mgmt-compute==34.0.0",
+  "azure-mgmt-containerregistry==12.0.0",
+  "azure-mgmt-resource==24.0.0",
+  "azure-mgmt-cosmosdb==9.7.0",
+  "azure-mgmt-web==8.0.0",
+  "azure-mgmt-network==28.1.0",
+  "azure-mgmt-storage==22.1.1",
+  "azure-mgmt-sql==3.0.1",
+  "scaleway==2.10.3",
   "microsoft-kiota-abstractions==1.9.10",
   "microsoft-kiota-authentication-azure==1.9.10",
   "microsoft-kiota-http==1.9.10",
